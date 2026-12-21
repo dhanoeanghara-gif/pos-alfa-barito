@@ -35,6 +35,12 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 <div id="nav" style="flex:1"></div><div class="sm" id="pst" style="margin:8px 0"></div><button class="btn r" onclick="askLogout()">Logout</button></div><div id="main"></div></div>
 <div id="toast"></div>
 <script>
+/* Alamat Web App Apps Script (berakhiran /exec). WAJIB diisi bila halaman ini di-hosting di luar Apps Script (mis. Vercel); kosongkan bila dibuka dari URL Apps Script. */
+const API_URL='https://script.google.com/macros/s/AKfycbwW3b7CFz6r3nBhKXKk9kK_eNMsjWKc_Xxuev0nrS4FNv8vB-HN7hM_VlhOsQdp_QteiA/exec';
+if(typeof google==='undefined'||!google.script){window.google={script:{get run(){let ok=()=>{},no=()=>{};const o=new Proxy({},{get:(_,k)=>{
+if(k==='withSuccessHandler')return f=>{ok=f;return o};if(k==='withFailureHandler')return f=>{no=f;return o};
+return(...a)=>{if(!API_URL)return no({message:'URL Web App Apps Script belum diisi pada API_URL di index.html.'});
+fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:k,args:a})}).then(r=>r.json()).then(r=>r.error?no({message:r.error}):ok(r.data)).catch(e=>no({message:'Tidak dapat terhubung ke server: '+e.message}))}}});return o}}}}
 const S={cart:[],tipe:'Dine In',dt:'nom',dv:0,met:'Tunai',recv:'',key:'',cat:'',q:'',v:'pos'};
 const $=id=>document.getElementById(id),rp=n=>'Rp '+Math.round(n||0).toLocaleString('id-ID'),
 esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
