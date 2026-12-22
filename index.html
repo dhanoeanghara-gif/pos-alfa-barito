@@ -13,7 +13,7 @@ button,input,select{font:inherit}input,select{border:1px solid #d1d5db;border-ra
 #main{margin-left:250px;padding:20px}.nav{display:block;width:100%;text-align:left;background:0;border:0;padding:13px;border-radius:10px;margin:2px 0;cursor:pointer;font-weight:600;color:#374151}
 .nav.on{background:var(--b);color:#fff}.brand{color:var(--b);font-weight:700;font-size:20px}.sm{color:var(--m);font-size:12px}
 #burger{display:none;position:fixed;top:10px;left:10px;z-index:30}
-.pos{display:grid;grid-template-columns:1fr 380px;gap:16px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px}.pos>*{min-width:0}#main{min-width:0;max-width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px}.mc{cursor:pointer;text-align:center}.mc:active{background:var(--l)}
 .ph{height:60px;border-radius:8px;background:linear-gradient(135deg,#dbeafe,#eff6ff);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:6px}
 .chips{display:flex;gap:8px;overflow:auto;margin:10px 0}.chip{white-space:nowrap;border:1px solid #d1d5db;background:#fff;border-radius:20px;padding:8px 14px;cursor:pointer}.chip.on{background:var(--b);color:#fff;border-color:var(--b)}
@@ -23,7 +23,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 .ov{position:fixed;inset:0;background:#0006;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}.ov .card{max-width:440px;width:100%;max-height:90vh;overflow:auto}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:10px;color:#fff;z-index:60;display:none}
 .x{overflow-x:auto}.chip a{cursor:pointer;padding:0 3px;user-select:none}.bad{color:var(--r)}.ok{color:var(--g)}
-@media(max-width:860px){#side{transform:translateX(-100%)}#side.open{transform:none}#main{margin:0;padding:60px 12px 12px}#burger{display:block}.pos{grid-template-columns:1fr}
+@media(max-width:860px){#side{transform:translateX(-100%)}#side.open{transform:none}#main{margin:0;padding:60px 12px 12px}#burger{display:block}.pos{grid-template-columns:minmax(0,1fr)}
 .rt thead{display:none}.rt tr{display:block;border:1px solid #e5e7eb;border-radius:10px;margin:8px 0;padding:6px}.rt td{display:flex;justify-content:space-between;border:0;padding:4px 8px}.rt td:before{content:attr(data-l);color:var(--m)}}
 </style></head><body>
 <div id="login"><h1>BAKMI ALFA</h1><div style="font-weight:600">BAKMI ALFA - BARITO</div><div class="sm" style="margin-bottom:16px">Restaurant Point of Sale</div>
@@ -51,14 +51,14 @@ const err=e=>toast(e,'var(--r)');
 function dlg(h){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="card">'+h+'</div>';document.body.appendChild(o);return o}
 function askLogout(){const o=dlg('<p>Apakah Anda yakin ingin keluar dari aplikasi kasir?</p><div class="row"><button class="btn s" id="n">Batal</button><button class="btn r" id="y">Ya, Logout</button></div>');
 o.querySelector('#n').onclick=()=>o.remove();o.querySelector('#y').onclick=()=>{o.remove();google.script.run.logout(S.tok);out()}}
-function out(){S.tok=null;S.cart=[];$('app').style.display='none';$('burger').style.display='none';$('login').style.display='block';$('lp').value=''}
-function doLogin(){$('lb').disabled=true;google.script.run.withSuccessHandler(r=>{$('lb').disabled=false;if(r.err)return $('le').textContent=r.err;S.tok=r.tok;$('le').textContent='';boot()}).withFailureHandler(e=>{$('lb').disabled=false;$('le').textContent='Gagal menghubungi server: '+(e&&e.message?e.message:e)}).login($('lu').value,$('lp').value)}
+function out(){S.tok=null;S.cart=[];try{sessionStorage.removeItem('tok');sessionStorage.removeItem('cart')}catch(e){}$('app').style.display='none';$('burger').style.display='none';$('login').style.display='block';$('lp').value=''}
+function doLogin(){$('lb').disabled=true;google.script.run.withSuccessHandler(r=>{$('lb').disabled=false;if(r.err)return $('le').textContent=r.err;S.tok=r.tok;try{sessionStorage.setItem('tok',r.tok)}catch(e){}$('le').textContent='';boot()}).withFailureHandler(e=>{$('lb').disabled=false;$('le').textContent='Gagal menghubungi server: '+(e&&e.message?e.message:e)}).login($('lu').value,$('lp').value)}
 $('lp').onkeydown=e=>{if(e.key==='Enter')doLogin()};
 async function boot(){try{const r=await rpc('boot');Object.assign(S,r);$('login').style.display='none';$('app').style.display='block';$('burger').style.removeProperty('display');
 $('un').textContent=S.user.nama;pst();$('ur').textContent=S.user.role;S.adm=S.user.role==='admin';
-const N=[['pos','🧾 Kasir (POS)'],['beli','🛒 Input Belanja'],['hist','📋 Riwayat Penjualan & Belanja'],['menu','🍜 Kategori & Menu',1],['bhn','🥬 Kategori & Bahan Baku'],['kas','💰 Saldo Kas'],['lap','📊 Laporan',1],['set','⚙️ Pengaturan']];
-$('nav').innerHTML=N.filter(n=>!n[2]||S.adm).map(n=>`<button class="nav" data-v="${n[0]}" onclick="go('${n[0]}')">${n[1]}</button>`).join('');go(S.v)}catch(e){err(e);$('le').textContent='Gagal memuat aplikasi: '+(e&&e.message?e.message:e)}}
-function go(v){S.v=v;side.classList.remove('open');document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v));({pos:vPos,beli:vBeli,hist:vHist,menu:vMenu,bhn:vBhn,kas:vKas,lap:vLap,set:vSet})[v]()}
+const N=[['pos','🧾 Kasir (POS)'],['beli','🛒 Input Belanja'],['hist','📋 Riwayat Penjualan & Belanja'],['menu','🍜 Kategori & Menu'],['bhn','🥬 Kategori & Bahan Baku'],['kas','💰 Saldo Kas'],['lap','📊 Laporan',1],['set','⚙️ Pengaturan']];
+$('nav').innerHTML=N.filter(n=>!n[2]||S.adm).map(n=>`<button class="nav" data-v="${n[0]}" onclick="go('${n[0]}')">${n[1]}</button>`).join('');go(N.some(n=>n[0]===S.v&&(!n[2]||S.adm))?S.v:'pos')}catch(e){err(e);$('login').style.display='block';$('le').textContent='Gagal memuat aplikasi: '+(e&&e.message?e.message:e)}}
+function go(v){S.v=v;try{sessionStorage.setItem('v',v)}catch(e){}side.classList.remove('open');document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v));({pos:vPos,beli:vBeli,hist:vHist,menu:vMenu,bhn:vBhn,kas:vKas,lap:vLap,set:vSet})[v]()}
 /* ===== KASIR ===== */
 const calc=()=>{const c=S.set||{},sub=S.cart.reduce((t,i)=>t+i.harga*i.qty,0);let d=S.dt==='pct'?Math.round(sub*Math.min(100,+S.dv||0)/100):(+S.dv||0);
 d=c.diskonAktif==='0'?0:Math.min(Math.max(d,0),sub,Math.floor(sub*(+c.diskonMaks||100)/100));const pj=c.pajakAktif==='1'?Math.round((sub-d)*(+c.pajakPersen||0)/100):0;return{sub,d,pj,tot:sub-d+pj}};
@@ -66,14 +66,14 @@ function dskChips(){const c=S.set||{};if(c.diskonAktif==='0')return'';const P=St
 return `<div class="chips">${P.map(p=>`<span class="chip" onclick="setDsk('${p}')">${p.endsWith('%')?p:rp(+p)}</span>`).join('')}<span class="chip" onclick="S.dv=0;rCart()">Tanpa diskon</span></div>`}
 function setDsk(p){S.dt=p.endsWith('%')?'pct':'nom';S.dv=parseFloat(p);rCart()}
 function vPos(){if(S.cat&&!S.cats.find(c=>c.id===S.cat))S.cat='';S.key=S.key||'K'+Date.now()+Math.random().toString(36).slice(2,8);
-$('main').innerHTML=`<div class="pos"><div><input id="q" placeholder="🔍 Cari menu..." value="${esc(S.q)}" oninput="S.q=this.value;rMenu()"><div class="chips" id="chips"></div><div class="grid" id="mg"></div></div>
+$('main').innerHTML=`<div class="pos"><div><input id="q" placeholder="🔍 Cari menu..." value="${esc(S.q)}" oninput="S.q=this.value;rMenu()"><div id="chips" style="margin:10px 0"></div><div class="grid" id="mg"></div></div>
 <div class="card" id="cartbox" style="align-self:start"></div></div>`;rChips();rMenu();rCart()}
-function rChips(){$('chips').innerHTML=[{id:'',nama:'Semua'},...S.cats].map(c=>`<span class="chip ${S.cat===c.id?'on':''}" onclick="S.cat='${c.id}';rChips();rMenu()">${esc(c.nama)} (${S.menu.filter(m=>!c.id||m.kategori===c.id).length})</span>`).join('')}
+function rChips(){$('chips').innerHTML=`<select onchange="S.cat=this.value;rMenu()">${[{id:'',nama:'Semua kategori'},...S.cats].map(c=>`<option value="${c.id}" ${S.cat===c.id?'selected':''}>${esc(c.nama)} (${S.menu.filter(m=>!c.id||m.kategori===c.id).length})</option>`).join('')}</select>`}
 function rMenu(){const q=S.q.toLowerCase();const L=S.menu.filter(m=>(!S.cat||m.kategori===S.cat)&&m.nama.toLowerCase().includes(q));
 $('mg').innerHTML=L.map(m=>`<div class="card mc" onclick="addC('${m.id}')"><div class="ph">${m.foto?`<img src="${esc(m.foto)}" style="height:60px;border-radius:8px;max-width:100%">`:'🍜'}</div><div style="font-weight:600;font-size:14px">${esc(m.nama)}</div><div class="sm">${rp(m.harga)}</div></div>`).join('')||'<p class="sm">Menu tidak ditemukan.</p>'}
 function addC(id){const m=S.menu.find(x=>x.id===id),i=S.cart.find(x=>x.id===id&&!x.note);i?i.qty++:S.cart.push({id,nama:m.nama,harga:m.harga,qty:1,note:'',u:Math.random()});rCart()}
 function qty(u,d){const i=S.cart.find(x=>x.u===u);i.qty+=d;if(i.qty<1)S.cart=S.cart.filter(x=>x!==i);rCart()}
-function rCart(){const c=calc();const recvV=S.recv===''?c.tot:+S.recv;
+function rCart(){try{sessionStorage.setItem('cart',JSON.stringify({c:S.cart,t:S.tipe,k:S.key}))}catch(e){}const c=calc();const recvV=S.recv===''?c.tot:+S.recv;
 $('cartbox').innerHTML=`<div class="row">${['Dine In','Take Away','Delivery'].map(t=>`<button class="btn ${S.tipe===t?'':'s'}" style="padding:8px" onclick="S.tipe='${t}';rCart()">${t}</button>`).join('')}</div>
 ${S.cart.map(i=>`<div style="border-bottom:1px solid #e5e7eb;padding:8px 0"><div class="row"><b>${esc(i.nama)}</b><span class="f0">${rp(i.harga*i.qty)}</span></div>
 <div class="row"><button class="btn s f0" onclick="qty(${i.u},-1)">−</button><b class="f0">${i.qty}</b><button class="btn s f0" onclick="qty(${i.u},1)">+</button><input placeholder="Catatan (tidak pedas...)" value="${esc(i.note)}" onchange="S.cart.find(x=>x.u===${i.u}).note=this.value"><button class="btn r f0" onclick="qty(${i.u},-999)">🗑</button></div></div>`).join('')||'<p class="sm">Keranjang kosong.</p>'}
@@ -287,6 +287,10 @@ async function vLap(){const f=S.lf||today(),t=S.lt||today();
 $('main').innerHTML=`<h2>Laporan</h2><div class="row"><button class="btn ${S.rt==='b'?'s':''}" onclick="S.rt='j';vLap()">Penjualan</button><button class="btn ${S.rt==='b'?'':'s'}" onclick="S.rt='b';vLap()">Pembelian</button></div>
 <div class="chips">${[['Hari ini','hi'],['Kemarin','kem'],['Minggu ini','mg'],['Bulan ini','bl'],['Tahun ini','th']].map(x=>`<span class="chip" onclick="preset('${x[1]}')">${x[0]}</span>`).join('')}</div><div class="row"><input type="date" id="lf" value="${f}"><input type="date" id="lt" value="${t}"><button class="btn f0" onclick="S.lf=lf.value;S.lt=lt.value;vLap()">Tampilkan</button><button class="btn g f0" onclick="exportX()">⬇ Excel</button></div><div id="lb2">Memuat...</div>`;if(S.rt==='b')return vLapB(f,t);
 try{const r=await rpc('report',{from:f,to:t}),n=r.menu.reduce((s,x)=>s+x.qty,0);
-$('lb2').innerHTML=`<div class="kpi">${[['Penjualan Kotor',rp(r.bruto)],['Total Diskon',rp(r.diskon)],['Penjualan Bersih',rp(r.bersih)],['Pajak',rp(r.pajak)],['Jumlah Transaksi',r.trx],['Rata-rata Transaksi',rp(r.trx?r.bersih/r.trx:0)],['Menu Terjual',n],['Tunai',rp(r.tunai)],['QRIS',rp(r.qris)]].map(a=>`<div class="card">${a[0]}<b>${a[1]}</b></div>`).join('')}</div>
+$('lb2').innerHTML=`<div class="kpi">${[['Penjualan Kotor',rp(r.bruto)],['Total Diskon',rp(r.diskon)],['Penjualan Bersih',rp(r.bersih)],['Pajak',rp(r.pajak)],['Jumlah Transaksi',r.trx],['Rata-rata Transaksi',rp(r.trx?r.bersih/r.trx:0)],['Menu Terjual',n],['Rata-rata Harga per Menu',rp(n?r.bersih/n:0)],['Tunai',rp(r.tunai)],['QRIS',rp(r.qris)]].map(a=>`<div class="card">${a[0]}<b>${a[1]}</b></div>`).join('')}</div>
 <h3>Penjualan per Menu</h3><div class="x"><table><thead><tr><th>Menu</th><th>Terjual</th><th>Total</th></tr></thead><tbody>${r.menu.map(m=>`<tr><td>${esc(m.nama)}</td><td>${m.qty}</td><td>${rp(m.total)}</td></tr>`).join('')}</tbody></table></div>`}catch(e){err(e)}}
+/* Pulihkan sesi setelah halaman di-refresh (hanya token sesi & keranjang yang disimpan; password tidak pernah disimpan) */
+try{const t=sessionStorage.getItem('tok');if(t){S.tok=t;S.v=sessionStorage.getItem('v')||'pos';
+try{const c=JSON.parse(sessionStorage.getItem('cart')||'null');if(c){S.cart=c.c||[];S.tipe=c.t||S.tipe;S.key=c.k||''}}catch(e){}
+$('login').style.display='none';boot()}}catch(e){}
 </script></body></html>
